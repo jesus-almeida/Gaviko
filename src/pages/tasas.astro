@@ -1,0 +1,12 @@
+---
+import Base from "../layouts/Base.astro";
+import Rates from "../components/react/Rates.tsx";
+---
+
+<Base title="Tasas · Gaviko" heading="Tasas" subtitle="Tasa oficial del BCV">
+  <Fragment slot="head">
+    <link rel="preconnect" href="https://rates.dolarvzla.com" crossorigin />
+    <link rel="preload" as="fetch" href="https://rates.dolarvzla.com/bcv/current.json" crossorigin />
+  </Fragment>
+  <Rates client:load />
+</Base>
