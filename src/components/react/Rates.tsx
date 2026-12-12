@@ -5,6 +5,7 @@ import {
   type DayRate,
 } from "../../lib/rates";
 import { useRates } from "./useRates";
+import Segmented from "./Segmented";
 import RateCalendar from "./RateCalendar";
 
 type Currency = "usd" | "eur" | "custom";
@@ -169,13 +170,13 @@ export default function Rates() {
 
       <section className="card">
         <h2 className="card-title"><Repeat size={20} aria-hidden="true" /> Conversor</h2>
-        <div className="segmented mb-3" role="group" aria-label="Moneda">
+        <Segmented label="Moneda" className="mb-3">
           {([["usd", "Dólar", DollarSign], ["eur", "Euro", Euro], ["custom", "Personal", PenLine]] as const).map(([value, label, Icon]) => (
             <button key={value} type="button" aria-pressed={currency === value} onClick={() => setCurrency(value)}>
               <Icon size={16} aria-hidden="true" className="mr-1 inline" />{label}
             </button>
           ))}
-        </div>
+        </Segmented>
         {useDay && day && currency !== "custom" && (
           <button type="button" className="btn animate-pop mb-3 w-full text-accent" onClick={() => setUseDay(false)}>
             Usando la tasa del {formatDate(day.date, { day: "numeric", month: "short", year: "numeric" })} · volver a hoy
@@ -205,11 +206,11 @@ export default function Rates() {
       <section className="card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="card-title !mb-0"><LineChart size={20} aria-hidden="true" /> Evolución {currency === "eur" ? "del euro" : "del dólar"}</h2>
-          <div className="segmented" role="group" aria-label="Rango">
+          <Segmented label="Rango">
             {[7, 30].map((n) => (
               <button key={n} type="button" aria-pressed={range === n} onClick={() => setRange(n)}>{n} días</button>
             ))}
-          </div>
+          </Segmented>
         </div>
         <Sparkline rates={recent} field={currency === "eur" ? "eur" : "usd"} />
       </section>

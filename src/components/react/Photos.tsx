@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Download, ImagePlus, Lock, Trash2, X } from 
 import { deletePhotoFiles, photoBlob, photoUrl, uploadPhoto, type Photo } from "../../lib/photos";
 import { formatDate, todayInCaracas } from "../../lib/rates";
 import { hasSession, put, remove } from "../../lib/sync";
+import Segmented from "./Segmented";
 import { useSync } from "./useSync";
 
 type Entry = Photo & { id: string };
@@ -160,10 +161,10 @@ export default function Photos() {
           <p role="status" className="mt-2 text-sm font-semibold text-muted">{busy}</p>
           <p role="alert" className="text-sm font-semibold text-up">{error}</p>
           {albums.length > 0 && (
-            <div className="segmented mb-3 overflow-x-auto" role="group" aria-label="Álbum">
+            <Segmented label="Álbum" className="mb-3 overflow-x-auto">
               <button type="button" aria-pressed={!album} onClick={() => setAlbum("")}>Todas</button>
               {albums.map((a) => <button key={a} type="button" aria-pressed={album === a} onClick={() => setAlbum(a)}>{a}</button>)}
-            </div>
+            </Segmented>
           )}
           {[...months].map(([month, group]) => (
             <div key={month}>

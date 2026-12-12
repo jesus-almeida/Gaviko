@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ListTodo, Plus, Trash2 } from "lucide-react";
 import { put, remove } from "../../lib/sync";
+import Segmented from "./Segmented";
 import { useSync } from "./useSync";
 
 interface NoteData {
@@ -30,10 +31,10 @@ export default function Notes() {
   return (
     <section className="card">
       <h2 className="card-title"><ListTodo size={20} aria-hidden="true" /> Entre nosotros</h2>
-      <div className="segmented mb-3" role="group" aria-label="Tipo de lista">
+      <Segmented label="Tipo de lista" className="mb-3">
         <button type="button" aria-pressed={list === "todo"} onClick={() => setList("todo")}>Pendientes</button>
         <button type="button" aria-pressed={list === "note"} onClick={() => setList("note")}>Notas</button>
-      </div>
+      </Segmented>
       <form onSubmit={add} className="flex gap-2">
         <input
           className="field"
@@ -45,6 +46,7 @@ export default function Notes() {
         />
         <button type="submit" className="btn btn-icon btn-primary" aria-label="Añadir"><Plus aria-hidden="true" /></button>
       </form>
+      <div key={list} className={list === "note" ? "from-right" : "from-left"}>
       <ul className="mt-3 grid max-h-72 gap-2 overflow-y-auto">
         {notes.map(({ id, data }) => (
           <li key={id} className="animate-pop flex items-center gap-2 rounded-2xl bg-accent-soft py-1 pr-1 pl-3">
@@ -63,6 +65,7 @@ export default function Notes() {
         ))}
       </ul>
       {!notes.length && <p className="mt-2 text-center text-sm text-muted">{list === "todo" ? "Nada pendiente." : "Aún no hay notas."}</p>}
+      </div>
     </section>
   );
 }

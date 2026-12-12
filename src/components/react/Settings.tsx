@@ -59,7 +59,8 @@ export default function Settings() {
         <h2 className="card-title"><SlidersHorizontal size={20} aria-hidden="true" /> Preferencias</h2>
         <label className="flex min-h-11 items-center justify-between font-semibold">
           <span className="flex items-center gap-2"><Moon size={18} aria-hidden="true" /> Modo oscuro</span>
-          <input type="checkbox" role="switch" className="size-6 accent-[var(--accent)]" checked={dark} onChange={(e) => toggleTheme(e.target.checked)} />
+          <input type="checkbox" role="switch" className="switch-input sr-only" checked={dark} onChange={(e) => toggleTheme(e.target.checked)} />
+          <span className="switch" aria-hidden="true" />
         </label>
       </section>
 

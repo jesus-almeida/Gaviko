@@ -1,5 +1,6 @@
 ---
 import { Bus, Calculator, DollarSign, House, Settings } from "lucide-react";
+import slideNav from "../nav.js?raw";
 
 const links = [
   { href: "/calculadora", label: "Calculadora", Icon: Calculator },
@@ -43,3 +44,4 @@ const path = Astro.url.pathname.replace(/(.)\/$/, "$1");
     }
   </ul>
 </nav>
+<script is:inline set:html={slideNav} />

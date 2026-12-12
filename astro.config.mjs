@@ -8,8 +8,8 @@ import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
 
 // https://astro.build/config
 const supabase = "https://fnvdkuhmdkwsnukwbshs.supabase.co";
-const boot = readFileSync(new URL("./src/boot.js", import.meta.url), "utf8");
-const bootHash = `sha256-${createHash("sha256").update(boot).digest("base64")}`;
+/** Hash de un script en línea, para permitirlo en la CSP. */
+const hash = (path) => `sha256-${createHash("sha256").update(readFileSync(new URL(path, import.meta.url), "utf8")).digest("base64")}`;
 
 export default defineConfig({
   site: "https://gaviko.pages.dev",
@@ -27,7 +27,7 @@ export default defineConfig({
         "base-uri 'self'",
         "form-action 'self'",
       ],
-      scriptDirective: { hashes: [bootHash] },
+      scriptDirective: { hashes: [hash("./src/boot.js"), hash("./src/nav.js")] },
     },
   },
   build: { inlineStylesheets: "always" },
