@@ -1,0 +1,42 @@
+---
+import { START_DATE, elapsed } from "../lib/counter";
+
+const units = ["years", "months", "days", "hours", "minutes", "seconds"] as const;
+const labels = { years: "años", months: "meses", days: "días", hours: "horas", minutes: "min", seconds: "seg" };
+const initial = elapsed(START_DATE, new Date());
+---
+
+<section class="card text-center" aria-labelledby="counter-title">
+  <h2 id="counter-title" class="text-sm font-semibold text-muted">Desde el 27 de noviembre de 2024</h2>
+  <dl id="counter" class="my-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+    {
+      units.map((unit) => (
+        <div class="flex flex-col-reverse rounded-2xl bg-accent-soft px-1 py-3">
+          <dt data-label={unit} class="text-xs font-medium text-muted">{labels[unit]}</dt>
+          <dd data-unit={unit} class="text-2xl font-extrabold tabular-nums text-accent lg:text-3xl">{initial[unit]}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <p class="font-semibold">¡Y vamos por más!</p>
+</section>
+
+<script>
+  import { START_DATE, elapsed } from "../lib/counter";
+
+  const singular: Record<string, string> = { years: "año", months: "mes", days: "día" };
+  const plural: Record<string, string> = { years: "años", months: "meses", days: "días" };
+  const root = document.getElementById("counter");
+
+  function tick() {
+    if (!root) return;
+    for (const [unit, amount] of Object.entries(elapsed(START_DATE, new Date()))) {
+      const value = root.querySelector<HTMLElement>(`[data-unit="${unit}"]`);
+      const label = root.querySelector<HTMLElement>(`[data-label="${unit}"]`);
+      if (value) value.textContent = String(amount);
+      if (label && unit in singular) label.textContent = (amount === 1 ? singular : plural)[unit]!;
+    }
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>

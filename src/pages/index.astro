@@ -1,9 +1,36 @@
 ---
+import { Heart, Quote } from "lucide-react";
 import Base from "../layouts/Base.astro";
+import Counter from "../components/Counter.astro";
+import Gallery from "../components/Gallery.astro";
+import SocialLinks from "../components/SocialLinks.astro";
+import InstallBanner from "../components/InstallBanner.astro";
 ---
 
-<Base>
-  <main class="min-h-dvh grid place-items-center">
-    <h1 class="text-4xl font-bold">Gaviko</h1>
-  </main>
+<Base title="Gaviko">
+  <InstallBanner />
+  <div class="page-grid stagger lg:grid-cols-3">
+    <section class="card flex h-full flex-col items-center justify-center text-center">
+      <img src="/icons/web-app-manifest-192x192.png" alt="" width="96" height="96" class="size-24 rounded-3xl" />
+      <h1 class="mt-2 text-2xl font-extrabold">Nuestro rincón especial</h1>
+      <p class="text-muted">Bienvenidos a nuestra herramienta digital para acompañar el día a día.</p>
+    </section>
+    <div class="h-full lg:col-span-2"><Counter /></div>
+    <div class="min-w-0 lg:col-span-2"><Gallery /></div>
+    <div class="grid min-w-0 gap-4">
+      <section class="card">
+        <h2 class="card-title"><Heart size={20} aria-hidden="true" /> Sobre nosotros</h2>
+        <p>Somos Verónica y Gabriel, un equipo que se ama y se apoya. Esta app es un reflejo de nuestro compromiso: construir juntos, día a día.</p>
+      </section>
+      <SocialLinks />
+      <section class="card">
+        <h2 class="card-title"><Quote size={20} aria-hidden="true" /> Recuerda</h2>
+        <blockquote class="text-center text-lg font-semibold italic">«Sé feliz y siempre sonríe»</blockquote>
+      </section>
+    </div>
+  </div>
+  <footer class="mt-8 text-center">
+    <p class="font-extrabold">Siempre Juntos</p>
+    <p class="text-sm text-muted">Para nosotros, con amor</p>
+  </footer>
 </Base>
