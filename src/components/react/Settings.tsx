@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, Info, Moon, SlidersHorizontal, Trash2, TriangleAlert, Upload, Wrench } from "lucide-react";
 import { createBackup, parseBackup } from "../../lib/backup";
 import { todayInCaracas } from "../../lib/rates";
+import { importItems } from "../../lib/sync";
+import Account from "./Account";
 
 export default function Settings() {
   const [dark, setDark] = useState(false);
@@ -31,7 +33,10 @@ export default function Settings() {
     if (!file) return;
     try {
       if (file.size > 1_000_000) throw new Error("El archivo es demasiado grande.");
-      for (const [key, value] of parseBackup(await file.text())) localStorage.setItem(key, value);
+      for (const [key, value] of parseBackup(await file.text())) {
+        if (key === "sync_items") importItems(value);
+        else localStorage.setItem(key, value);
+      }
       location.reload();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo importar.");
@@ -48,6 +53,8 @@ export default function Settings() {
 
   return (
     <div className="page-grid stagger lg:grid-cols-2">
+      <Account />
+
       <section className="card">
         <h2 className="card-title"><SlidersHorizontal size={20} aria-hidden="true" /> Preferencias</h2>
         <label className="flex min-h-11 items-center justify-between font-semibold">

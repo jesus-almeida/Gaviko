@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Bus, History, Plus, Receipt, Save, Settings2, Trash2, User, Wallet } from "lucide-react";
 import {
-  DAYS, DEFAULT_CONFIG, defaultWeek, migrateConfig, totals,
+  DAYS, DEFAULT_CONFIG, defaultWeek, totals,
   type Attendance, type Day, type Expense, type FareConfig, type WeekState,
 } from "../../lib/fares";
 import { formatDate, formatMoney, parseAmount, splitLatest, todayInCaracas } from "../../lib/rates";
-import { isObject, read, write } from "../../lib/storage";
+import { isObject } from "../../lib/storage";
+import { put, remove } from "../../lib/sync";
+import { useSync } from "./useSync";
 import { useRates } from "./useRates";
 
 interface SavedWeek {
@@ -18,71 +20,45 @@ interface SavedWeek {
   usdRate: number | null;
 }
 
-const isAmount = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0;
-const isConfig = (v: unknown) => isObject(v) && isAmount(v.ruta10) && isAmount(v.ruta10b) && isAmount(v.rutaUni);
-const isExpenses = (v: unknown) =>
-  Array.isArray(v) && v.every((e) => isObject(e) && typeof e.name === "string" && isAmount(e.amount));
-const isWeeks = (v: unknown) =>
-  Array.isArray(v) && v.every((w) => isObject(w) && typeof w.id === "string" && typeof w.date === "string" && isAmount(w.total));
-
-function loadWeek(): WeekState {
-  const saved = read<Partial<WeekState>>("state", {}, isObject);
-  const week = defaultWeek();
-  for (const day of DAYS) if (isObject(saved[day])) week[day] = { ...week[day], ...saved[day] };
-  return week;
-}
+const newest = (a: { updatedAt: string }, b: { updatedAt: string }) => b.updatedAt.localeCompare(a.updatedAt);
 
 const ROUTES: [keyof FareConfig, string][] = [["ruta10", "Ruta 10"], ["ruta10b", "Ruta 10-B"], ["rutaUni", "Ruta Universidad"]];
 
 export default function Fares() {
-  const [ready, setReady] = useState(false);
-  const [week, setWeek] = useState<WeekState>(defaultWeek);
-  const [config, setConfig] = useState<FareConfig>(DEFAULT_CONFIG);
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [weeks, setWeeks] = useState<SavedWeek[]>([]);
+  const { ready, items } = useSync();
+  const config = { ...DEFAULT_CONFIG, ...(items("fare_config")[0]?.data as Partial<FareConfig> | undefined) };
+  const week = defaultWeek();
+  const savedDays = (items("week_state")[0]?.data ?? {}) as Partial<WeekState>;
+  for (const day of DAYS) if (isObject(savedDays[day])) week[day] = { ...week[day], ...savedDays[day] };
+  const expenses = items("expense").sort(newest).map((i) => ({ id: i.id, ...(i.data as unknown as Expense) }));
+  const weeks = items("week")
+    .map((i) => ({ id: i.id, ...(i.data as unknown as Omit<SavedWeek, "id">) }))
+    .sort((a, b) => b.date.localeCompare(a.date));
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [savedKey, setSavedKey] = useState("");
   const { latest } = useRates();
-
-  useEffect(() => {
-    setWeek(loadWeek());
-    setConfig(migrateConfig(read("config", DEFAULT_CONFIG, isConfig)));
-    setExpenses(read<Expense[]>("expenses", [], isExpenses));
-    setWeeks(read<SavedWeek[]>("weekly_fares", [], isWeeks));
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    write("state", week);
-    write("config", config);
-    write("expenses", expenses);
-    write("weekly_fares", weeks);
-  }, [ready, week, config, expenses, weeks]);
 
   const sum = totals(week, config, expenses);
   const usdRate = latest ? splitLatest(latest, todayInCaracas()).active.usd : null;
   const inUsd = (bs: number, rate = usdRate) => (rate ? `≈ $ ${formatMoney(bs / rate)}` : "");
 
-  const setDay = (day: Day, patch: Partial<WeekState[Day]>) => {
-    setSaved(false);
-    setWeek((prev) => ({ ...prev, [day]: { ...prev[day], ...patch } }));
-  };
+  const saved = savedKey === JSON.stringify(sum);
+  const setDay = (day: Day, patch: Partial<WeekState[Day]>) =>
+    put("week_state", "week_state", { ...week, [day]: { ...week[day], ...patch } });
 
   function addExpense(event: { preventDefault(): void }) {
     event.preventDefault();
     const value = parseAmount(amount);
     if (!name.trim() || !value) return;
-    setExpenses([...expenses, { name: name.trim(), amount: value }]);
+    put("expense", crypto.randomUUID(), { name: name.trim(), amount: value });
     setName("");
     setAmount("");
-    setSaved(false);
   }
 
   function saveWeek() {
-    setWeeks([{ id: crypto.randomUUID(), date: todayInCaracas(), usdRate, ...sum }, ...weeks]);
-    setSaved(true);
+    put("week", crypto.randomUUID(), { date: todayInCaracas(), usdRate, ...sum });
+    setSavedKey(JSON.stringify(sum));
   }
 
   const months = [...new Set(weeks.map((w) => w.date.slice(0, 7)))];
@@ -125,17 +101,17 @@ export default function Fares() {
           {expenses.length > 0 && (
             <>
               <ul className="mt-3 space-y-2">
-                {expenses.map((expense, i) => (
-                  <li key={`${i}-${expense.name}`} className="animate-pop flex items-center gap-2 rounded-2xl bg-accent-soft p-2 pl-3">
+                {expenses.map((expense) => (
+                  <li key={expense.id} className="animate-pop flex items-center gap-2 rounded-2xl bg-accent-soft p-2 pl-3">
                     <span className="min-w-0 flex-1 truncate">{expense.name}</span>
                     <strong className="tabular-nums">{formatMoney(expense.amount)} Bs.</strong>
-                    <button type="button" className="btn btn-icon" aria-label={`Borrar ${expense.name}`} onClick={() => setExpenses(expenses.filter((_, j) => j !== i))}>
+                    <button type="button" className="btn btn-icon" aria-label={`Borrar ${expense.name}`} onClick={() => remove(expense.id)}>
                       <Trash2 size={17} aria-hidden="true" />
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" className="btn mt-3 w-full" onClick={() => setExpenses([])}>
+              <button type="button" className="btn mt-3 w-full" onClick={() => expenses.forEach((e) => remove(e.id))}>
                 <Trash2 size={18} aria-hidden="true" /> Borrar todos los gastos
               </button>
             </>
@@ -179,8 +155,7 @@ export default function Fares() {
                   min="0"
                   value={config[key]}
                   onChange={(e) => {
-                    setSaved(false);
-                    setConfig({ ...config, [key]: Math.max(0, Number(e.target.value) || 0) });
+                    put("fare_config", "fare_config", { ...config, [key]: Math.max(0, Number(e.target.value) || 0) });
                   }}
                 />
               </label>
@@ -209,7 +184,7 @@ export default function Fares() {
                         </div>
                         <progress className="h-2 w-full accent-[var(--accent)]" max={highest} value={w.total} />
                       </div>
-                      <button type="button" className="btn btn-icon" aria-label="Eliminar semana" onClick={() => setWeeks(weeks.filter((x) => x.id !== w.id))}>
+                      <button type="button" className="btn btn-icon" aria-label="Eliminar semana" onClick={() => remove(w.id)}>
                         <Trash2 size={17} aria-hidden="true" />
                       </button>
                     </li>

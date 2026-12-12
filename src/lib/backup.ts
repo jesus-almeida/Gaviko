@@ -1,6 +1,6 @@
 import { isObject } from "./storage";
 
-export const DATA_KEYS = ["theme", "config", "state", "expenses", "calc_history", "weekly_fares"] as const;
+export const DATA_KEYS = ["theme", "calc_history", "sync_items"] as const;
 
 export function createBackup(get: (key: string) => string | null): string {
   const data: Record<string, string> = {};

@@ -18,14 +18,6 @@ export interface Expense {
 }
 
 export const DEFAULT_CONFIG: FareConfig = { ruta10: 330, ruta10b: 330, rutaUni: 150 };
-const OLD_CONFIG: FareConfig = { ruta10: 140, ruta10b: 140, rutaUni: 70 };
-
-/** Sube las tarifas antiguas guardadas; respeta las que se hayan personalizado. */
-export function migrateConfig(saved: FareConfig): FareConfig {
-  const isOld = (Object.keys(OLD_CONFIG) as (keyof FareConfig)[]).every((k) => saved[k] === OLD_CONFIG[k]);
-  return isOld ? DEFAULT_CONFIG : saved;
-}
-
 export function defaultWeek(): WeekState {
   return Object.fromEntries(
     DAYS.map((day) => [day, { veronica: day === "Viernes" ? "inces" : "both", gabriel: true }]),

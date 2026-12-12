@@ -44,6 +44,8 @@ const device = "(device-width: 414px) and (device-height: 736px) and (-webkit-de
     <script>
       import { registerSW } from "virtual:pwa-register";
       registerSW({ immediate: true });
+      import { startSync } from "../lib/sync";
+      startSync();
     </script>
     <Nav />
     <div class="px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pl-72 lg:pr-8 lg:pb-10 lg:pt-8">

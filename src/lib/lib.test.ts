@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { elapsed } from "./counter";
-import { DEFAULT_CONFIG, defaultWeek, migrateConfig, totals } from "./fares";
+import { DEFAULT_CONFIG, defaultWeek, totals } from "./fares";
+import { mergeItem, stamp } from "./items";
 import { parseAmount, splitLatest, todayInCaracas } from "./rates";
 
 describe("pasajes", () => {
@@ -12,11 +13,6 @@ describe("pasajes", () => {
     expect(totals(defaultWeek(), DEFAULT_CONFIG, [{ name: "a", amount: 80 }])).toEqual({
       veronica: 5220, gabriel: 2400, extras: 80, total: 7700,
     });
-  });
-  it("migra solo las tarifas antiguas sin personalizar", () => {
-    expect(migrateConfig({ ruta10: 140, ruta10b: 140, rutaUni: 70 })).toEqual(DEFAULT_CONFIG);
-    const custom = { ruta10: 140, ruta10b: 200, rutaUni: 70 };
-    expect(migrateConfig(custom)).toEqual(custom);
   });
 });
 
@@ -60,5 +56,21 @@ describe("contador", () => {
   });
   it("no devuelve negativos con fechas anteriores al inicio", () => {
     expect(elapsed(at("2026-01-01T00:00:00Z"), at("2026-01-01T00:00:00Z")).seconds).toBe(0);
+  });
+});
+
+describe("sincronización", () => {
+  const item = (updatedAt: string, text: string) => ({ id: "x", kind: "note" as const, data: { text }, updatedAt, deleted: false });
+
+  it("gana el cambio más reciente aunque cambie el formato de la fecha", () => {
+    const local = item("2026-12-12T10:00:00.000Z", "local");
+    expect(mergeItem(local, item("2026-12-12T09:59:59+00:00", "viejo")).data.text).toBe("local");
+    expect(mergeItem(local, item("2026-12-12T10:00:01+00:00", "nuevo")).data.text).toBe("nuevo");
+    expect(mergeItem(undefined, local)).toBe(local);
+  });
+  it("un cambio local supera a la versión conocida aunque el reloj atrase", () => {
+    const known = item("2026-12-12T10:00:00.000Z", "a");
+    expect(stamp(known, Date.parse("2026-12-12T09:00:00Z"))).toBe("2026-12-12T10:00:00.001Z");
+    expect(stamp(undefined, Date.parse("2026-12-12T09:00:00Z"))).toBe("2026-12-12T09:00:00.000Z");
   });
 });
