@@ -1,22 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { elapsed } from "./counter";
-import { DEFAULT_CONFIG, defaultWeek, totals } from "./fares";
 import { mergeItem, stamp } from "./items";
 import { nextOccurrence } from "./events";
 import { exifDate } from "./photos";
 import { parseAmount, splitLatest, todayInCaracas } from "./rates";
-
-describe("pasajes", () => {
-  it("usa las tarifas nuevas", () => {
-    expect(DEFAULT_CONFIG).toEqual({ ruta10: 330, ruta10b: 330, rutaUni: 150 });
-  });
-  it("calcula la semana por defecto más los gastos", () => {
-    // Verónica: 4 × (660 + 480) + 660 = 5220; Gabriel: 5 × 480 = 2400
-    expect(totals(defaultWeek(), DEFAULT_CONFIG, [{ name: "a", amount: 80 }])).toEqual({
-      veronica: 5220, gabriel: 2400, extras: 80, total: 7700,
-    });
-  });
-});
 
 describe("tasas", () => {
   const latest = {

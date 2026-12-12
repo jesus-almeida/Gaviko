@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Bus, History, Plus, Receipt, Save, Settings2, Trash2, User, Wallet } from "lucide-react";
 import {
-  DAYS, DEFAULT_CONFIG, defaultWeek, totals,
-  type Attendance, type Day, type Expense, type FareConfig, type WeekState,
+  Briefcase, Bus, Check, GraduationCap, History, Landmark, Plus, Receipt, Save, School, Settings2, Trash2, User, Wallet,
+} from "lucide-react";
+import {
+  DAYS, DEFAULT_CONFIG, PEOPLE, dayTrips, defaultWeek, normalizeDay, setPlace, sumOf, totals,
+  type Expense, type FareConfig, type Person, type Place, type WeekState,
 } from "../../lib/fares";
 import { formatDate, formatMoney, parseAmount, splitLatest, todayInCaracas } from "../../lib/rates";
-import { isObject } from "../../lib/storage";
-import { put, remove } from "../../lib/sync";
+import { currentPerson, put, remove } from "../../lib/sync";
 import { useSync } from "./useSync";
 import { useRates } from "./useRates";
+import Segmented from "./Segmented";
 
 interface SavedWeek {
   id: string;
@@ -22,14 +24,28 @@ interface SavedWeek {
 
 const newest = (a: { updatedAt: string }, b: { updatedAt: string }) => b.updatedAt.localeCompare(a.updatedAt);
 
-const ROUTES: [keyof FareConfig, string][] = [["ruta10", "Ruta 10"], ["ruta10b", "Ruta 10-B"], ["rutaUni", "Ruta Universidad"]];
+const FARES: [keyof FareConfig, string][] = [
+  ["ruta10", "Ruta 10"],
+  ["ruta10b", "Ruta 10-B"],
+  ["rutaUni", "Ruta Universidad"],
+  ["comision", "Comisión por Pago Móvil"],
+];
+
+const PLACES = {
+  inces: { label: "INCES", Icon: School },
+  trabajo: { label: "Trabajo", Icon: Briefcase },
+  uni: { label: "Universidad", Icon: GraduationCap },
+} as const;
+
+// Las columnas quedan alineadas: Gabriel no va al INCES.
+const CHOICES: [Person, Place[]][] = [["veronica", ["inces", "trabajo", "uni"]], ["gabriel", ["trabajo", "uni"]]];
 
 export default function Fares() {
   const { ready, items } = useSync();
   const config = { ...DEFAULT_CONFIG, ...(items("fare_config")[0]?.data as Partial<FareConfig> | undefined) };
   const week = defaultWeek();
   const savedDays = (items("week_state")[0]?.data ?? {}) as Partial<WeekState>;
-  for (const day of DAYS) if (isObject(savedDays[day])) week[day] = { ...week[day], ...savedDays[day] };
+  for (const day of DAYS) week[day] = normalizeDay(savedDays[day]);
   const expenses = items("expense").sort(newest).map((i) => ({ id: i.id, ...(i.data as unknown as Expense) }));
   const weeks = items("week")
     .map((i) => ({ id: i.id, ...(i.data as unknown as Omit<SavedWeek, "id">) }))
@@ -37,21 +53,22 @@ export default function Fares() {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [savedKey, setSavedKey] = useState("");
+  const [chosen, setChosen] = useState<Person>("veronica");
   const { latest } = useRates();
+  const me = ready ? currentPerson() : null;
 
   const sum = totals(week, config, expenses);
   const usdRate = latest ? splitLatest(latest, todayInCaracas()).active.usd : null;
   const inUsd = (bs: number, rate = usdRate) => (rate ? `≈ $ ${formatMoney(bs / rate)}` : "");
 
   const saved = savedKey === JSON.stringify(sum);
-  const setDay = (day: Day, patch: Partial<WeekState[Day]>) =>
-    put("week_state", "week_state", { ...week, [day]: { ...week[day], ...patch } });
+
 
   function addExpense(event: { preventDefault(): void }) {
     event.preventDefault();
     const value = parseAmount(amount);
     if (!name.trim() || !value) return;
-    put("expense", crypto.randomUUID(), { name: name.trim(), amount: value });
+    put("expense", crypto.randomUUID(), { name: name.trim(), amount: value, who: me ?? chosen });
     setName("");
     setAmount("");
   }
@@ -69,30 +86,63 @@ export default function Fares() {
       <div className="grid min-w-0 gap-4">
         <section className="card">
           <h2 className="card-title"><Bus size={20} aria-hidden="true" /> Semana</h2>
+          <p className="-mt-2 mb-3 text-sm text-muted">Verónica no puede ir al INCES y al trabajo el mismo día.</p>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {DAYS.map((day) => (
-              <li key={day} className="rounded-2xl bg-accent-soft p-3">
-                <h3 className="mb-2 font-bold">{day}</h3>
-                <label className="block text-sm font-semibold">
-                  Verónica
-                  <select className="field mt-1" value={week[day].veronica} onChange={(e) => setDay(day, { veronica: e.target.value as Attendance })}>
-                    <option value="none">No asiste</option>
-                    <option value="inces">Solo INCES</option>
-                    <option value="uni">Solo Universidad</option>
-                    <option value="both">INCES + Universidad</option>
-                  </select>
-                </label>
-                <label className="mt-2 flex min-h-11 items-center justify-between text-sm font-semibold">
-                  Gabriel asiste
-                  <input type="checkbox" role="switch" className="size-6 accent-[var(--accent)]" checked={week[day].gabriel} onChange={(e) => setDay(day, { gabriel: e.target.checked })} />
-                </label>
-              </li>
-            ))}
+            {DAYS.map((day) => {
+              const trips = dayTrips(week[day], config);
+              const rides = [...trips.veronica, ...trips.gabriel];
+              const summary = rides.length
+                ? `${rides.length} ${rides.length === 1 ? "pasaje" : "pasajes"} · ${formatMoney(sumOf(rides))} Bs.`
+                : "Sin pasajes";
+              return (
+                <li key={day} className="rounded-2xl bg-accent-soft p-3">
+                  <h3 className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold">
+                    {day}
+                    <span key={summary} className={`animate-pop text-xs font-semibold tabular-nums ${rides.length ? "text-accent" : "text-muted"}`}>
+                      {summary}
+                    </span>
+                  </h3>
+                  {CHOICES.map(([who, places]) => (
+                    <fieldset key={who} className="mt-2" disabled={!ready}>
+                      <legend className="mb-1 text-xs font-bold tracking-wide text-muted uppercase">{PEOPLE[who]}</legend>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {places.map((place) => {
+                          const { label, Icon } = PLACES[place];
+                          const checked = (week[day][who] as Record<string, boolean>)[place] ?? false;
+                          return (
+                            <label key={place} className={`relative block ${who === "gabriel" && place === "trabajo" ? "col-start-2" : ""}`}>
+                              <input
+                                type="checkbox"
+                                className="chip-input sr-only"
+                                checked={checked}
+                                onChange={(e) => put("week_state", "week_state", { ...week, [day]: setPlace(week[day], who, place, e.target.checked) })}
+                              />
+                              <span className="chip">
+                                <Icon size={18} aria-hidden="true" />
+                                {label}
+                                <Check className="chip-check" size={12} strokeWidth={3.5} aria-hidden="true" />
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
 
         <section className="card">
           <h2 className="card-title"><Receipt size={20} aria-hidden="true" /> Gastos adicionales</h2>
+          {ready && !me && (
+            <Segmented label="Quién agrega el gasto" className="mb-2">
+              {(Object.keys(PEOPLE) as Person[]).map((who) => (
+                <button key={who} type="button" aria-pressed={chosen === who} onClick={() => setChosen(who)}>{PEOPLE[who]}</button>
+              ))}
+            </Segmented>
+          )}
           <form onSubmit={addExpense} className="grid gap-2 sm:grid-cols-[2fr_1fr_auto]">
             <input className="field" placeholder="Descripción" aria-label="Descripción del gasto" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
             <input className="field" placeholder="Monto Bs." aria-label="Monto en bolívares" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -103,7 +153,10 @@ export default function Fares() {
               <ul className="mt-3 space-y-2">
                 {expenses.map((expense) => (
                   <li key={expense.id} className="animate-pop flex items-center gap-2 rounded-2xl bg-accent-soft p-2 pl-3">
-                    <span className="min-w-0 flex-1 truncate">{expense.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{expense.name}</span>
+                      {expense.who && <span className="text-xs font-semibold text-accent">{PEOPLE[expense.who]}</span>}
+                    </span>
                     <strong className="tabular-nums">{formatMoney(expense.amount)} Bs.</strong>
                     <button type="button" className="btn btn-icon" aria-label={`Borrar ${expense.name}`} onClick={() => remove(expense.id)}>
                       <Trash2 size={17} aria-hidden="true" />
@@ -127,15 +180,31 @@ export default function Fares() {
           </p>
           <p className="min-h-6 text-muted tabular-nums">{inUsd(sum.total)}</p>
           <dl className="mt-3 space-y-2">
-            {([["Verónica", sum.veronica], ["Gabriel", sum.gabriel]] as const).map(([who, value]) => (
+            {(Object.keys(PEOPLE) as Person[]).map((who) => (
               <div key={who} className="flex items-center justify-between gap-2 rounded-2xl bg-accent-soft p-3">
-                <dt className="flex items-center gap-2 font-semibold"><User size={17} aria-hidden="true" /> {who}</dt>
-                <dd className="text-right tabular-nums">
-                  <strong>{formatMoney(value)} Bs.</strong>
-                  <span className="block text-xs text-muted">{inUsd(value)}</span>
+                <dt className="font-semibold">
+                  <span className="flex items-center gap-2"><User size={17} aria-hidden="true" /> {PEOPLE[who]}</span>
+                  {sum.gastos[who] > 0 && <span className="block text-xs font-normal text-muted">incluye {formatMoney(sum.gastos[who])} Bs. en gastos</span>}
+                </dt>
+                <dd className="flex-none text-right tabular-nums">
+                  <strong>{formatMoney(sum[who])} Bs.</strong>
+                  <span className="block text-xs text-muted">{inUsd(sum[who])}</span>
                 </dd>
               </div>
             ))}
+            <div className="flex items-center justify-between gap-2 px-3 text-sm">
+              <dt className="flex items-center gap-2">
+                <Landmark size={16} aria-hidden="true" />
+                <span>Comisiones Pago Móvil <span className="block text-xs text-muted">{sum.pagos} {sum.pagos === 1 ? "pago" : "pagos"}</span></span>
+              </dt>
+              <dd className="tabular-nums"><strong>{formatMoney(sum.comisiones)} Bs.</strong></dd>
+            </div>
+            {sum.extras > sum.gastos.veronica + sum.gastos.gabriel && (
+              <div className="flex justify-between gap-2 px-3 text-sm">
+                <dt>Otros gastos</dt>
+                <dd className="tabular-nums"><strong>{formatMoney(sum.extras - sum.gastos.veronica - sum.gastos.gabriel)} Bs.</strong></dd>
+              </div>
+            )}
           </dl>
           <button type="button" className="btn btn-primary mt-3 w-full" disabled={!ready || saved || sum.total === 0} onClick={saveWeek}>
             <Save size={18} aria-hidden="true" /> {saved ? "Semana guardada" : "Guardar semana"}
@@ -145,8 +214,8 @@ export default function Fares() {
         <details className="card">
           <summary className="card-title !mb-0"><Settings2 size={20} aria-hidden="true" /> Tarifas</summary>
           <div className="mt-4 space-y-3">
-            {ROUTES.map(([key, label]) => (
-              <label key={key} className="block text-sm font-semibold">
+            {FARES.map(([key, label]) => (
+              <label key={key} className={`block text-sm font-semibold ${key === "comision" ? "border-t border-line pt-3" : ""}`}>
                 {label} (Bs.)
                 <input
                   className="field mt-1"

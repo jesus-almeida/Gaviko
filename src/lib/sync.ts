@@ -47,6 +47,12 @@ export const subscribe = (listener: () => void) => {
 export const getVersion = () => version;
 export const getStatus = () => status;
 export const hasSession = () => typeof localStorage !== "undefined" && localStorage.getItem(SESSION_KEY) !== null;
+/** Quién tiene la sesión abierta en este teléfono. */
+export function currentPerson(): "veronica" | "gabriel" | null {
+  const session = read<{ user?: { email?: string } }>(SESSION_KEY, {}, isObject);
+  const name = session.user?.email?.split("@")[0];
+  return name === "veronica" || name === "gabriel" ? name : null;
+}
 export const getCoupleId = () => localStorage.getItem(COUPLE);
 export const pendingCount = () => pending().size;
 
