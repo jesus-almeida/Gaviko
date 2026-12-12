@@ -17,13 +17,20 @@ export async function readExifDate(file: Blob): Promise<string | null> {
   return exifDate(new TextDecoder("latin1").decode(await file.slice(0, 131_072).arrayBuffer()));
 }
 
-async function loadImage(file: Blob): Promise<HTMLImageElement> {
+/**
+ * Abre la foto en un <img> y la mantiene disponible mientras se usa.
+ * Con onload y no decode(): Chrome en Android puede rechazar decode() en fotos muy grandes.
+ */
+async function withImage<T>(file: Blob, use: (image: HTMLImageElement) => Promise<T>): Promise<T> {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
-    image.src = url;
-    await image.decode();
-    return image;
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("el teléfono no pudo abrir esa imagen"));
+      image.src = url;
+    });
+    return await use(image);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -48,17 +55,21 @@ async function resize(image: HTMLImageElement, max: number): Promise<Blob> {
 export async function uploadPhoto(file: File, album: string, fallbackDate: string): Promise<{ id: string; photo: Photo }> {
   const couple = getCoupleId();
   if (!couple) throw new Error("Inicia sesión para subir fotos");
-  const image = await loadImage(file);
+  // Se lee entero primero: así falla claro si la foto solo está en la nube.
+  const bytes = await file.arrayBuffer().catch(() => {
+    throw new Error("no se pudo leer el archivo; si está en la nube, descárgalo primero");
+  });
+  const local = new Blob([bytes], { type: file.type || "image/jpeg" });
   const id = crypto.randomUUID();
   const photo: Photo = {
     path: `${couple}/${id}`,
     thumb: `${couple}/${id}_t`,
-    date: (await readExifDate(file)) ?? fallbackDate,
+    date: (await readExifDate(local)) ?? fallbackDate,
     album,
   };
+  const [full, thumb] = await withImage(local, async (image) => [await resize(image, 1600), await resize(image, 420)] as const);
   const bucket = (await getClient()).storage.from("photos");
-  for (const [path, max] of [[photo.path, 1600], [photo.thumb, 420]] as const) {
-    const blob = await resize(image, max);
+  for (const [path, blob] of [[photo.path, full], [photo.thumb, thumb]] as const) {
     const { error } = await bucket.upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
     if (error) throw error;
   }

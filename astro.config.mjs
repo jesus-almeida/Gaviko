@@ -9,7 +9,8 @@ import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
 // https://astro.build/config
 const supabase = "https://fnvdkuhmdkwsnukwbshs.supabase.co";
 /** Hash de un script en línea, para permitirlo en la CSP. */
-const hash = (path) => `sha256-${createHash("sha256").update(readFileSync(new URL(path, import.meta.url), "utf8")).digest("base64")}`;
+// El navegador lee los saltos de Windows como \n: el hash se calcula igual.
+const hash = (path) => `sha256-${createHash("sha256").update(readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n")).digest("base64")}`;
 
 export default defineConfig({
   site: "https://gaviko.pages.dev",

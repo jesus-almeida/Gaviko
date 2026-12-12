@@ -92,8 +92,9 @@ export default function Photos() {
       try {
         const { id, photo } = await uploadPhoto(file, newAlbum.trim(), todayInCaracas(new Date(file.lastModified)));
         put("photo", id, photo);
-      } catch {
-        setError(`No se pudo subir "${file.name}". Revisa la conexión y el formato.`);
+      } catch (problem) {
+        const reason = problem instanceof Error ? problem.message : "error desconocido";
+        setError(`No se pudo subir "${file.name}": ${reason}.`);
       }
     }
     setBusy("");
