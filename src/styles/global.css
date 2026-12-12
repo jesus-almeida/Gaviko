@@ -1,0 +1,276 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Transiciones entre páginas sin JavaScript (Chrome 126+, Safari 18.2+). */
+@view-transition {
+  navigation: auto;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #fdf6f9;
+  --ink: #2a1e2e;
+  --muted: #665570;
+  --surface: rgb(255 255 255 / 0.74);
+  --solid: #ffffff;
+  --line: rgb(157 90 130 / 0.16);
+  --accent: #be185d;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(236 72 153 / 0.12);
+  --sky: #0e7490;
+  --up: #b91c1c;
+  --down: #15803d;
+  --blob-a: #ffc5d6;
+  --blob-b: #b3ebf2;
+  --shadow: 0 1px 2px rgb(120 40 90 / 0.06), 0 12px 32px -12px rgb(120 40 90 / 0.18);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #130f1c;
+  --ink: #f4eef7;
+  --muted: #bcaec7;
+  --surface: rgb(40 31 55 / 0.72);
+  --solid: #251d33;
+  --line: rgb(255 255 255 / 0.1);
+  --accent: #f9a8d4;
+  --on-accent: #3b0a24;
+  --accent-soft: rgb(249 168 212 / 0.14);
+  --sky: #67e8f9;
+  --up: #fca5a5;
+  --down: #86efac;
+  --blob-a: #6d2150;
+  --blob-b: #14505e;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(0 0 0 / 0.6);
+}
+
+/* Resorte real donde el navegador lo soporta (Safari 17.2+). */
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-solid: var(--solid);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-sky: var(--sky);
+  --color-up: var(--up);
+  --color-down: var(--down);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Manchas de color fijas: degradados simples, baratos en móviles antiguos. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(60vmax 50vmax at 0% 0%, color-mix(in srgb, var(--blob-a) 55%, transparent), transparent 70%),
+      radial-gradient(55vmax 55vmax at 100% 100%, color-mix(in srgb, var(--blob-b) 55%, transparent), transparent 70%);
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  button, [role="button"], summary, label { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow);
+    padding: 1.25rem;
+    min-width: 0;
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 1rem;
+  }
+  .card-title > svg { color: var(--accent); flex: none; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border: 1px solid var(--line);
+    background: var(--solid);
+    touch-action: manipulation;
+    /* Al soltar vuelve con resorte; al pulsar responde de inmediato. */
+    transition: transform 0.35s var(--ease-spring), background-color 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); transition: transform 0.1s var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) { filter: brightness(1.05) saturate(1.2); box-shadow: var(--shadow); }
+  }
+  .btn:disabled { opacity: 0.5; }
+  .btn-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .btn-danger { background: var(--up); color: var(--bg); border-color: transparent; }
+  .btn-icon { width: 2.75rem; padding: 0; flex: none; }
+
+  .field {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 0.9rem;
+    border: 1px solid var(--line);
+    background: var(--solid);
+    color: var(--ink);
+    font-size: 1rem; /* 16px evita el zoom automático en iOS */
+  }
+
+  .segmented {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+  }
+  .segmented > button {
+    white-space: nowrap;
+    flex: 1;
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--muted);
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s var(--ease-out);
+  }
+  .segmented > button:active { transform: scale(0.97); }
+  .segmented > button[aria-pressed="true"] { background: var(--solid); color: var(--accent); box-shadow: var(--shadow); }
+  .segmented { position: relative; }
+  .segmented > button { position: relative; }
+  .segmented-pill {
+    position: absolute;
+    top: 0.25rem;
+    bottom: 0.25rem;
+    border-radius: 999px;
+    background: var(--solid);
+    box-shadow: var(--shadow);
+  }
+  .segmented[data-slide] > button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+
+  /* Interruptor: la perilla se desliza con resorte y se estira al pulsar. */
+  .switch {
+    position: relative;
+    flex: none;
+    width: 3.25rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+    transition: background-color 0.3s ease;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+    transition: transform 0.35s var(--ease-spring), width 0.15s var(--ease-out);
+  }
+  .switch-input:checked + .switch { background: var(--accent); }
+  .switch-input:checked + .switch::after { transform: translateX(1.5rem); }
+  label:active > .switch::after { width: 1.65rem; }
+  label:active > .switch-input:checked + .switch::after { transform: translateX(1.225rem); }
+  .switch-input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .page-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.95); }
+}
+
+/* Entrada escalonada de las tarjetas de cada pantalla. */
+.stagger > * { animation: rise 0.45s var(--ease-out) backwards; }
+.stagger > :nth-child(2) { animation-delay: 55ms; }
+.stagger > :nth-child(3) { animation-delay: 100ms; }
+.stagger > :nth-child(4) { animation-delay: 135ms; }
+.stagger > :nth-child(5) { animation-delay: 165ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 190ms; }
+
+@keyframes beat {
+  15%, 45% { transform: scale(1.18); }
+  30%, 60% { transform: none; }
+}
+.animate-beat { animation: beat 1.6s var(--ease-out) 3; }
+
+.animate-pop { animation: pop 0.25s var(--ease-out) backwards; }
+
+/* Contenido que entra desde el lado de la pestaña elegida. */
+@keyframes from-right { from { opacity: 0; transform: translateX(28px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-28px); } }
+.from-right { animation: from-right 0.35s var(--ease-out) backwards; }
+.from-left { animation: from-left 0.35s var(--ease-out) backwards; }
+
+/* La barra no entra con la página; su indicador lo desliza nav.js. */
+.site-nav { view-transition-name: site-nav; }
+::view-transition-group(*) { animation-duration: 0.32s; animation-timing-function: var(--ease-out); }
+@keyframes slide-out { to { opacity: 0; transform: translateX(calc(var(--direction) * -28px)); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--direction) * 28px)); } }
+html:active-view-transition-type(adelante) { --direction: 1; }
+html:active-view-transition-type(atras) { --direction: -1; }
+html:active-view-transition-type(adelante, atras)::view-transition-old(root) { animation: slide-out 0.16s var(--ease-out) both; }
+html:active-view-transition-type(adelante, atras)::view-transition-new(root) { animation: slide-in 0.26s var(--ease-out) both; }
+
+dialog {
+  margin: auto;
+  background: var(--solid);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow);
+}
+dialog[open] { animation: pop 0.2s var(--ease-out); }
+dialog::backdrop { background: rgb(20 10 25 / 0.55); }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

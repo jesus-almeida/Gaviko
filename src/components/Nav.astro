@@ -1,0 +1,47 @@
+---
+import { Bus, Calculator, DollarSign, House, Settings } from "lucide-react";
+import slideNav from "../nav.js?raw";
+
+const links = [
+  { href: "/calculadora", label: "Calculadora", Icon: Calculator },
+  { href: "/pasajes", label: "Pasajes", Icon: Bus },
+  { href: "/", label: "Inicio", Icon: House },
+  { href: "/tasas", label: "Tasas", Icon: DollarSign },
+  { href: "/ajustes", label: "Ajustes", Icon: Settings },
+];
+const path = Astro.url.pathname.replace(/(.)\/$/, "$1");
+---
+
+<nav
+  aria-label="Secciones"
+  class="site-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface backdrop-blur-xl pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:w-64 lg:border-t-0 lg:border-r lg:p-4"
+>
+  <p class="mb-6 hidden items-center gap-3 px-3 pt-2 text-xl font-extrabold lg:flex">
+    <img src="/icons/web-app-manifest-192x192.png" alt="" width="40" height="40" class="size-10 rounded-xl" />
+    Gaviko
+  </p>
+  <ul class="mx-auto flex max-w-lg justify-around px-2 py-1.5 lg:max-w-none lg:flex-col lg:gap-1 lg:p-0">
+    {
+      links.map(({ href, label, Icon }) => {
+        const active = path === href;
+        return (
+          <li class="flex-1 lg:flex-none">
+            <a
+              href={href}
+              aria-current={active ? "page" : undefined}
+              class:list={[
+                "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.7rem] font-semibold transition-transform active:scale-95 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-base",
+                active ? "text-accent" : "text-muted hover:text-ink",
+              ]}
+            >
+              {active && <span class="nav-pill absolute inset-0 rounded-2xl bg-accent-soft" />}
+              <Icon size={21} aria-hidden="true" className="relative" />
+              <span class="relative">{label}</span>
+            </a>
+          </li>
+        );
+      })
+    }
+  </ul>
+</nav>
+<script is:inline set:html={slideNav} />

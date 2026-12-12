@@ -1,0 +1,48 @@
+---
+import { Download, Share, X } from "lucide-react";
+---
+
+<aside id="install" hidden aria-label="Instalar Gaviko" class="card animate-pop fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-lg items-center gap-3 !bg-solid lg:bottom-4 lg:left-auto lg:right-4">
+  <Download size={22} aria-hidden="true" className="flex-none text-accent" />
+  <div class="min-w-0 flex-1 text-sm">
+    <p class="font-bold">Instala Gaviko en tu teléfono</p>
+    <p id="install-ios" hidden class="text-muted">
+      En Safari toca <Share size={14} aria-label="Compartir" className="inline" /> y luego «Añadir a pantalla de inicio».
+    </p>
+    <button id="install-button" hidden type="button" class="btn btn-primary mt-2">Instalar</button>
+  </div>
+  <button id="install-close" type="button" class="btn btn-icon" aria-label="Descartar"><X size={18} aria-hidden="true" /></button>
+</aside>
+
+<script>
+  interface InstallEvent extends Event {
+    prompt(): Promise<void>;
+  }
+  const banner = document.getElementById("install")!;
+  const button = document.getElementById("install-button")!;
+  const installed = matchMedia("(display-mode: standalone)").matches || "standalone" in navigator && !!navigator.standalone;
+  let dismissed = false;
+  try {
+    dismissed = localStorage.getItem("install_dismissed") === "1";
+  } catch {}
+
+  if (!installed && !dismissed) {
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+      document.getElementById("install-ios")!.hidden = false;
+      banner.hidden = false;
+    }
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      button.hidden = false;
+      banner.hidden = false;
+      button.onclick = async () => {
+        await (event as InstallEvent).prompt();
+        banner.hidden = true;
+      };
+    });
+  }
+  document.getElementById("install-close")!.addEventListener("click", () => {
+    banner.hidden = true;
+    localStorage.setItem("install_dismissed", "1");
+  });
+</script>

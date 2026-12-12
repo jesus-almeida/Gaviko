@@ -1,0 +1,114 @@
+---
+import { getImage } from "astro:assets";
+import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
+import { formatDate } from "../lib/rates";
+import image0 from "../assets/gallery/image0.jpeg";
+import image1 from "../assets/gallery/image1.jpeg";
+import image2 from "../assets/gallery/image2.jpeg";
+import image3 from "../assets/gallery/image3.jpeg";
+import image4 from "../assets/gallery/image4.jpeg";
+import image5 from "../assets/gallery/image5.jpeg";
+
+const photos = [
+  { src: image0, date: "2026-05-02" },
+  { src: image1, date: "2026-05-02" },
+  { src: image2, date: "2026-05-07" },
+  { src: image3, date: "2026-05-07" },
+  { src: image4, date: "2026-04-30" },
+  { src: image5, date: "2025-08-01" },
+];
+
+const items = await Promise.all(
+  photos.map(async ({ src, date }) => {
+    const portrait = src.height > src.width;
+    const thumb = await getImage({ src, width: 360, height: 360, fit: "cover", format: "webp", quality: 70 });
+    const full = await getImage({ src, width: Math.min(portrait ? 900 : 1400, src.width), format: "webp", quality: 72 });
+    return { thumb: thumb.src, full: full.src, label: formatDate(date) };
+  }),
+);
+---
+
+<section class="card" aria-labelledby="gallery-title">
+  <h2 id="gallery-title" class="card-title"><Images size={20} aria-hidden="true" /> Nuestros momentos</h2>
+  <ul id="gallery" class="grid grid-cols-3 gap-2">
+    {
+      items.map((item) => (
+        <li>
+          <button
+            type="button"
+            data-full={item.full}
+            data-label={item.label}
+            aria-label={`Ampliar foto del ${item.label}`}
+            class="group block aspect-square w-full overflow-hidden rounded-2xl active:scale-95 transition-transform"
+          >
+            <img
+              src={item.thumb}
+              alt=""
+              width="360"
+              height="360"
+              loading="lazy"
+              decoding="async"
+              class="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<dialog id="lightbox" aria-label="Foto ampliada" class="w-[min(94vw,60rem)] p-3">
+  <img id="lightbox-img" alt="" class="mx-auto max-h-[70dvh] w-auto max-w-full rounded-2xl" />
+  <p id="lightbox-caption" aria-live="polite" class="mt-2 text-center text-sm font-medium text-muted"></p>
+  <div class="mt-2 flex justify-center gap-3">
+    <button type="button" class="btn btn-icon" data-step="-1" aria-label="Anterior"><ChevronLeft aria-hidden="true" /></button>
+    <button type="button" class="btn btn-icon" data-close aria-label="Cerrar"><X aria-hidden="true" /></button>
+    <button type="button" class="btn btn-icon" data-step="1" aria-label="Siguiente"><ChevronRight aria-hidden="true" /></button>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById("lightbox") as HTMLDialogElement;
+  const image = document.getElementById("lightbox-img") as HTMLImageElement;
+  const caption = document.getElementById("lightbox-caption")!;
+  const thumbs = [...document.querySelectorAll<HTMLButtonElement>("#gallery button")];
+  let index = 0;
+
+  function show(next: number, direction = 0) {
+    index = (next + thumbs.length) % thumbs.length;
+    const { full, label } = thumbs[index]!.dataset;
+    image.src = full!;
+    image.alt = `Foto del ${label}`;
+    caption.textContent = label!;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      image.animate(
+        [{ opacity: 0, transform: `translateX(${direction * 40}px) scale(0.97)` }, { opacity: 1, transform: "none" }],
+        { duration: 260, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+      );
+    }
+  }
+
+  thumbs.forEach((button, i) =>
+    button.addEventListener("click", () => {
+      show(i);
+      dialog.showModal();
+    }),
+  );
+  dialog.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement;
+    const step = target.closest<HTMLElement>("[data-step]");
+    if (step) show(index + Number(step.dataset.step), Number(step.dataset.step));
+    else if (target === dialog || target.closest("[data-close]")) dialog.close();
+  });
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight") show(index + 1, 1);
+    if (event.key === "ArrowLeft") show(index - 1, -1);
+  });
+
+  let startX = 0;
+  image.addEventListener("touchstart", (e) => (startX = e.touches[0]!.clientX), { passive: true });
+  image.addEventListener("touchend", (e) => {
+    const delta = e.changedTouches[0]!.clientX - startX;
+    if (Math.abs(delta) > 40) show(index + (delta < 0 ? 1 : -1), delta < 0 ? 1 : -1);
+  });
+</script>
