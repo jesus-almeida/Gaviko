@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { elapsed } from "./counter";
 import { DEFAULT_CONFIG, defaultWeek, totals } from "./fares";
 import { mergeItem, stamp } from "./items";
+import { nextOccurrence } from "./events";
+import { exifDate } from "./photos";
 import { parseAmount, splitLatest, todayInCaracas } from "./rates";
 
 describe("pasajes", () => {
@@ -72,5 +74,19 @@ describe("sincronización", () => {
     const known = item("2026-12-12T10:00:00.000Z", "a");
     expect(stamp(known, Date.parse("2026-12-12T09:00:00Z"))).toBe("2026-12-12T10:00:00.001Z");
     expect(stamp(undefined, Date.parse("2026-12-12T09:00:00Z"))).toBe("2026-12-12T09:00:00.000Z");
+  });
+});
+
+describe("fechas y fotos", () => {
+  it("calcula la próxima vez de una fecha anual", () => {
+    expect(nextOccurrence("2024-11-27", true, "2026-11-27")).toEqual({ date: "2026-11-27", days: 0, years: 2 });
+    expect(nextOccurrence("2024-11-27", true, "2026-12-12")).toEqual({ date: "2027-11-27", days: 350, years: 3 });
+    expect(nextOccurrence("2024-02-29", true, "2027-01-01").date).toBe("2027-02-28");
+    expect(nextOccurrence("2027-03-01", true, "2026-12-12")).toEqual({ date: "2027-03-01", days: 79, years: 0 });
+    expect(nextOccurrence("2026-12-10", false, "2026-12-12").days).toBe(-2);
+  });
+  it("lee la fecha EXIF de una foto", () => {
+    expect(exifDate("\xff\xd8Exif\x002026:05:02 18:30:00\x00")).toBe("2026-05-02");
+    expect(exifDate("sin metadatos 0000:00:00 00:00:00")).toBeNull();
   });
 });

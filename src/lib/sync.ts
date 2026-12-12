@@ -1,5 +1,5 @@
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
-import { mergeItem, stamp, type Item, type Kind } from "./items";
+import { KINDS, mergeItem, stamp, type Item, type Kind } from "./items";
 import { isObject, read, write } from "./storage";
 
 const PROJECT = "fnvdkuhmdkwsnukwbshs";
@@ -9,6 +9,7 @@ const KEY = "sb_publishable_w2VApWG0NqBDHMzT_1OZkg_67JjTfys";
 const SESSION_KEY = `sb-${PROJECT}-auth-token`;
 const ITEMS = "sync_items";
 const PENDING = "sync_pending";
+const COUPLE = "sync_couple";
 
 export type SyncStatus = "local" | "syncing" | "synced" | "offline" | "denied";
 
@@ -46,6 +47,7 @@ export const subscribe = (listener: () => void) => {
 export const getVersion = () => version;
 export const getStatus = () => status;
 export const hasSession = () => typeof localStorage !== "undefined" && localStorage.getItem(SESSION_KEY) !== null;
+export const getCoupleId = () => localStorage.getItem(COUPLE);
 export const pendingCount = () => pending().size;
 
 export function getItems(kind: Kind): Item[] {
@@ -73,7 +75,8 @@ export function importItems(raw: string) {
   const parsed: unknown = JSON.parse(raw);
   if (!isObject(parsed)) return;
   for (const item of Object.values(parsed) as Item[]) {
-    if (isObject(item) && typeof item.id === "string" && isObject(item.data) && !item.deleted) {
+    // Una fila inválida haría fallar la subida de todas, por eso se filtra aquí.
+    if (isObject(item) && KINDS.includes(item.kind) && /^.{1,80}$/.test(String(item.id)) && isObject(item.data) && !item.deleted) {
       put(item.kind, item.id, item.data);
     }
   }
@@ -140,6 +143,8 @@ export async function syncNow() {
     const { data: member, error } = await supabase.from("members").select("couple_id").eq("user_id", session.session.user.id).maybeSingle();
     if (error) throw error;
     if (!member) return setStatus("denied");
+    localStorage.setItem(COUPLE, member.couple_id);
+    emit();
     await pull();
     await push();
     channel ??= supabase
@@ -189,6 +194,8 @@ export async function signOut() {
   items = {};
   localStorage.removeItem(ITEMS);
   localStorage.removeItem(PENDING);
+  localStorage.removeItem(COUPLE);
+  if ("caches" in window) await caches.delete("fotos");
   setStatus("local");
   emit();
 }

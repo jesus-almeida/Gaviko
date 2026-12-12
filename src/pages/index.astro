@@ -5,6 +5,9 @@ import Counter from "../components/Counter.astro";
 import Gallery from "../components/Gallery.astro";
 import SocialLinks from "../components/SocialLinks.astro";
 import InstallBanner from "../components/InstallBanner.astro";
+import Events from "../components/react/Events.tsx";
+import Notes from "../components/react/Notes.tsx";
+import Photos from "../components/react/Photos.tsx";
 ---
 
 <Base title="Gaviko">
@@ -16,7 +19,12 @@ import InstallBanner from "../components/InstallBanner.astro";
       <p class="text-muted">Bienvenidos a nuestra herramienta digital para acompañar el día a día.</p>
     </section>
     <div class="h-full lg:col-span-2"><Counter /></div>
-    <div class="min-w-0 lg:col-span-2"><Gallery /></div>
+    <div class="min-w-0"><Events client:idle /></div>
+    <div class="min-w-0 lg:col-span-2"><Notes client:idle /></div>
+    <div class="grid min-w-0 gap-4 lg:col-span-2">
+      <Photos client:idle />
+      <div id="static-gallery" class="min-w-0"><Gallery /></div>
+    </div>
     <div class="grid min-w-0 gap-4">
       <section class="card">
         <h2 class="card-title"><Heart size={20} aria-hidden="true" /> Sobre nosotros</h2>

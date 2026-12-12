@@ -1,4 +1,5 @@
-export type Kind = "week" | "expense" | "fare_config" | "week_state" | "event" | "note" | "photo";
+export const KINDS = ["week", "expense", "fare_config", "week_state", "event", "note", "photo"] as const;
+export type Kind = (typeof KINDS)[number];
 
 export interface Item {
   id: string;
