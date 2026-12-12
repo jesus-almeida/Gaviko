@@ -13,6 +13,8 @@ const shift = (month: string, by: number) => {
   return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
 };
 
+const COL_START = ["col-start-1", "col-start-2", "col-start-3", "col-start-4", "col-start-5", "col-start-6", "col-start-7"];
+
 export default function RateCalendar({ dates, selected, onSelect }: Props) {
   const available = useMemo(() => new Set(dates), [dates]);
   const newest = dates[0]!.slice(0, 7);
@@ -52,8 +54,8 @@ export default function RateCalendar({ dates, selected, onSelect }: Props) {
               disabled={!enabled}
               aria-label={formatDate(date)}
               aria-pressed={date === selected}
-              style={i === 0 ? { gridColumnStart: offset + 1 } : undefined}
-              className={`aspect-square min-h-10 rounded-xl text-sm tabular-nums transition-transform active:scale-90 ${
+              
+              className={`aspect-square min-h-10 rounded-xl text-sm tabular-nums transition-transform active:scale-90 ${i === 0 ? COL_START[offset] : ""} ${
                 date === selected ? "bg-accent font-bold text-on-accent" : enabled ? "bg-accent-soft font-semibold" : "text-muted opacity-40"
               }`}
               onClick={() => onSelect(date)}

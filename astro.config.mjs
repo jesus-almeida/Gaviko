@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 // @ts-check
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
@@ -5,8 +7,29 @@ import tailwindcss from "@tailwindcss/vite";
 import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
 
 // https://astro.build/config
+const supabase = "https://fnvdkuhmdkwsnukwbshs.supabase.co";
+const boot = readFileSync(new URL("./src/boot.js", import.meta.url), "utf8");
+const bootHash = `sha256-${createHash("sha256").update(boot).digest("base64")}`;
+
 export default defineConfig({
   site: "https://gaviko.pages.dev",
+  // Política de seguridad: Astro añade los hashes de sus scripts y estilos.
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data: blob:",
+        "font-src 'self'",
+        `connect-src 'self' https://rates.dolarvzla.com ${supabase} ${supabase.replace("https", "wss")}`,
+        "manifest-src 'self'",
+        "worker-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ],
+      scriptDirective: { hashes: [bootHash] },
+    },
+  },
   build: { inlineStylesheets: "always" },
   integrations: [
     react(),

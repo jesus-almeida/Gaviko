@@ -129,9 +129,13 @@
     border: 1px solid var(--line);
     background: var(--solid);
     touch-action: manipulation;
-    transition: transform 0.16s var(--ease-out), background-color 0.2s ease, opacity 0.2s ease;
+    /* Al soltar vuelve con resorte; al pulsar responde de inmediato. */
+    transition: transform 0.35s var(--ease-spring), background-color 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
   }
-  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:active:not(:disabled) { transform: scale(0.97); transition: transform 0.1s var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) { filter: brightness(1.05) saturate(1.2); box-shadow: var(--shadow); }
+  }
   .btn:disabled { opacity: 0.5; }
   .btn-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
   .btn-danger { background: var(--up); color: var(--bg); border-color: transparent; }
@@ -182,11 +186,17 @@
 
 /* Entrada escalonada de las tarjetas de cada pantalla. */
 .stagger > * { animation: rise 0.45s var(--ease-out) backwards; }
-.stagger > :nth-child(2) { animation-delay: 50ms; }
+.stagger > :nth-child(2) { animation-delay: 55ms; }
 .stagger > :nth-child(3) { animation-delay: 100ms; }
-.stagger > :nth-child(4) { animation-delay: 150ms; }
-.stagger > :nth-child(5) { animation-delay: 200ms; }
-.stagger > :nth-child(n + 6) { animation-delay: 250ms; }
+.stagger > :nth-child(4) { animation-delay: 135ms; }
+.stagger > :nth-child(5) { animation-delay: 165ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 190ms; }
+
+@keyframes beat {
+  15%, 45% { transform: scale(1.18); }
+  30%, 60% { transform: none; }
+}
+.animate-beat { animation: beat 1.6s var(--ease-out) 3; }
 
 .animate-pop { animation: pop 0.25s var(--ease-out) backwards; }
 
@@ -194,6 +204,12 @@
 .nav-pill { view-transition-name: nav-pill; }
 .site-nav { view-transition-name: site-nav; }
 ::view-transition-group(*) { animation-duration: 0.32s; animation-timing-function: var(--ease-out); }
+@keyframes slide-out { to { opacity: 0; transform: translateX(calc(var(--direction) * -28px)); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--direction) * 28px)); } }
+html:active-view-transition-type(adelante) { --direction: 1; }
+html:active-view-transition-type(atras) { --direction: -1; }
+html:active-view-transition-type(adelante, atras)::view-transition-old(root) { animation: slide-out 0.16s var(--ease-out) both; }
+html:active-view-transition-type(adelante, atras)::view-transition-new(root) { animation: slide-in 0.26s var(--ease-out) both; }
 
 dialog {
   margin: auto;

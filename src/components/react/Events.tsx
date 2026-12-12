@@ -42,11 +42,9 @@ export default function Events() {
           <li key={e.id || "aniversario"} className="animate-pop flex items-center gap-3 rounded-2xl bg-accent-soft p-3">
             <span className="grid min-w-14 place-items-center text-center leading-tight">
               {e.next.days === 0 ? (
-                <Heart aria-hidden="true" className="fill-current text-accent" />
+                <Heart aria-hidden="true" className="animate-beat fill-current text-accent" />
               ) : (
-                <>
-                  <strong className="text-2xl text-accent tabular-nums">{Math.abs(e.next.days)}</strong>
-                </>
+                <strong className="text-2xl text-accent tabular-nums">{Math.abs(e.next.days)}</strong>
               )}
               <span className="text-xs text-muted">
                 {e.next.days === 0 ? "¡Hoy!" : e.next.days < 0 ? "días atrás" : e.next.days === 1 ? "día" : "días"}
