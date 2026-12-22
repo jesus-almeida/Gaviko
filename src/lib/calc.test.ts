@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluate, pushKey, type AngleMode } from "./calc";
+import { evaluate, pasteNumber, pushKey, toPlain, type AngleMode } from "./calc";
 
 const value = (expr: string, angle: AngleMode = "deg", ans = "0") => {
   const r = evaluate(expr, { angle, ans });
@@ -159,5 +159,35 @@ describe("escritura de teclas", () => {
     expect(type("(", "×")).toBe("(");
     expect(type("(", "−", "2")).toBe("(−2");
     expect(type("sin(", "+")).toBe("sin(");
+  });
+});
+
+describe("pegar un número", () => {
+  const paste = (keys: string[], number: string) => pasteNumber(keys, number).join("");
+
+  it.each([
+    [[], "939.5", "939.5"],
+    [["1", "2", ".", "5"], "939.5", "939.5"],
+    [["5", "+"], "20", "5+20"],
+    [["5", "+", "1", "0"], "20", "5+20"],
+    [["sin("], "30", "sin(30"],
+    [["Ans"], "3", "Ans×3"],
+    [["(", "2", ")"], "3", "(2)×3"],
+    [[], "-5", "−5"],
+    [["−", "5"], "-7", "−7"],
+    [["−"], "5", "−5"],
+    [["8", "−"], "-5", "8−(−5)"],
+  ])("%j ← %s", (keys, number, expected) => expect(paste(keys, number)).toBe(expected));
+
+  it("un negativo pegado se calcula bien", () => {
+    expect(value(paste(["8", "−"], "-5"))).toBe("13");
+    expect(value(paste(["2", "×"], "-5"))).toBe("-10");
+  });
+
+  it("copia sin notación científica y con coma", () => {
+    expect(toPlain("1234.5")).toBe("1234,5");
+    expect(toPlain("-3")).toBe("-3");
+    expect(toPlain("1e+20")).toBe("100000000000000000000");
+    expect(toPlain("1e-12")).toBe("0,000000000001");
   });
 });

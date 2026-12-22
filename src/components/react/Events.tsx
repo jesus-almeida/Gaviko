@@ -4,6 +4,7 @@ import { nextOccurrence } from "../../lib/events";
 import { START_DATE } from "../../lib/counter";
 import { formatDate, todayInCaracas } from "../../lib/rates";
 import { put, remove } from "../../lib/sync";
+import MotionList from "./MotionList";
 import { useSync } from "./useSync";
 
 interface EventData {
@@ -37,9 +38,9 @@ export default function Events() {
   return (
     <section className="card">
       <h2 className="card-title"><CalendarHeart size={20} aria-hidden="true" /> Fechas especiales</h2>
-      <ul className="grid min-h-20 content-start gap-2">
+      <MotionList className="grid min-h-20 content-start gap-2">
         {events.map((e) => (
-          <li key={e.id || "aniversario"} className="animate-pop flex items-center gap-3 rounded-2xl bg-accent-soft p-3">
+          <li key={e.id || "aniversario"} className="row flex items-center gap-3 p-3">
             <span className="grid min-w-14 place-items-center text-center leading-tight">
               {e.next.days === 0 ? (
                 <Heart aria-hidden="true" className="animate-beat fill-current text-accent" />
@@ -64,7 +65,7 @@ export default function Events() {
             )}
           </li>
         ))}
-      </ul>
+      </MotionList>
       <details className="mt-3">
         <summary className="flex min-h-11 items-center gap-2 font-semibold text-accent"><Plus size={18} aria-hidden="true" /> Añadir fecha</summary>
         <form onSubmit={add} className="mt-2 grid gap-2">

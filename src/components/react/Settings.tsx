@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, Info, Moon, SlidersHorizontal, Trash2, TriangleAlert, Upload, Wrench } from "lucide-react";
+import { Download, ExternalLink, Info, Moon, SlidersHorizontal, Sun, Trash2, TriangleAlert, Upload, Wrench } from "lucide-react";
 import { createBackup, parseBackup } from "../../lib/backup";
 import { todayInCaracas } from "../../lib/rates";
 import { importItems } from "../../lib/sync";
 import Account from "./Account";
+import SwapIcon from "./SwapIcon";
 
 export default function Settings() {
   const [dark, setDark] = useState(false);
@@ -58,7 +59,7 @@ export default function Settings() {
       <section className="card">
         <h2 className="card-title"><SlidersHorizontal size={20} aria-hidden="true" /> Preferencias</h2>
         <label className="flex min-h-11 items-center justify-between font-semibold">
-          <span className="flex items-center gap-2"><Moon size={18} aria-hidden="true" /> Modo oscuro</span>
+          <span className="flex items-center gap-2"><SwapIcon on={dark} from={Sun} to={Moon} /> Modo oscuro</span>
           <input type="checkbox" role="switch" className="switch-input sr-only" checked={dark} onChange={(e) => toggleTheme(e.target.checked)} />
           <span className="switch" aria-hidden="true" />
         </label>

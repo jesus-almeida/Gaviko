@@ -291,3 +291,21 @@ export function pushKey(keys: readonly string[], key: string): string[] {
   }
   return [...keys, key];
 }
+
+/** Pega un número ("-1234.56") en lugar del que se está escribiendo, o detrás del operador. */
+export function pasteNumber(keys: readonly string[], number: string): string[] {
+  let end = keys.length;
+  while (end > 0 && /^[\d.]$/.test(keys[end - 1]!)) end--;
+  let head = keys.slice(0, end);
+  // Un signo suelto delante del número que se reemplaza se va con él.
+  if (end < keys.length && head.length === 1 && head[0] === "−") head = [];
+  const last = head.at(-1);
+  // Detrás de un valor completo, como "Ans" o ")", hace falta un operador.
+  if (last && !BINARY.has(last) && !last.endsWith("(") && last !== "√" && last !== "∛") head = [...head, "×"];
+  const digits = [...number.replace("-", "")];
+  if (!number.startsWith("-")) return [...head, ...digits];
+  return head.length ? [...head, "(", "−", ...digits, ")"] : ["−", ...digits];
+}
+
+/** Un resultado como se escribe aquí y sin notación científica, listo para copiar. */
+export const toPlain = (value: string): string => new Decimal(value).toFixed().replace(".", ",");

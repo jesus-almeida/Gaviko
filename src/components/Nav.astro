@@ -30,8 +30,8 @@ const path = Astro.url.pathname.replace(/(.)\/$/, "$1");
               href={href}
               aria-current={active ? "page" : undefined}
               class:list={[
-                "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.7rem] font-semibold transition-transform active:scale-95 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-base",
-                active ? "text-accent" : "text-muted hover:text-ink",
+                "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.7rem] font-semibold transition active:scale-95 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-base",
+                active ? "text-accent" : "text-muted hover:bg-accent-soft hover:text-ink",
               ]}
             >
               {active && <span class="nav-pill absolute inset-0 rounded-2xl bg-accent-soft" />}

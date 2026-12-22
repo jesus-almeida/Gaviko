@@ -53,23 +53,6 @@ export async function fetchDay(date: string): Promise<DayRate> {
   return data;
 }
 
-async function fetchMonth(year: number, month: number): Promise<DayRate[]> {
-  const data = await getJson(`${year}/${month}/list.json`);
-  return Array.isArray(data) ? data.filter(isDayRate) : [];
-}
-
-/** Las últimas `count` tasas publicadas, de la más antigua a la más reciente. */
-export async function fetchRecent(count: number, from: string): Promise<DayRate[]> {
-  let [year, month] = from.split("-").map(Number) as [number, number];
-  let rates: DayRate[] = [];
-  for (let i = 0; i < 4 && rates.length < count; i++) {
-    rates = rates.concat(await fetchMonth(year, month).catch(() => []));
-    month -= 1;
-    if (month === 0) [year, month] = [year - 1, 12];
-  }
-  return rates.sort((a, b) => a.date.localeCompare(b.date)).slice(-count);
-}
-
 /** Fecha de hoy en Venezuela (AAAA-MM-DD), sin depender de la zona del dispositivo. */
 export function todayInCaracas(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(now);

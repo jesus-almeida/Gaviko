@@ -10,7 +10,10 @@ import { formatDate, formatMoney, parseAmount, splitLatest, todayInCaracas } fro
 import { currentPerson, put, remove } from "../../lib/sync";
 import { useSync } from "./useSync";
 import { useRates } from "./useRates";
+import Collapse from "./Collapse";
+import MotionList from "./MotionList";
 import Segmented from "./Segmented";
+import SwapIcon from "./SwapIcon";
 
 interface SavedWeek {
   id: string;
@@ -63,7 +66,6 @@ export default function Fares() {
 
   const saved = savedKey === JSON.stringify(sum);
 
-
   function addExpense(event: { preventDefault(): void }) {
     event.preventDefault();
     const value = parseAmount(amount);
@@ -86,7 +88,6 @@ export default function Fares() {
       <div className="grid min-w-0 gap-4">
         <section className="card">
           <h2 className="card-title"><Bus size={20} aria-hidden="true" /> Semana</h2>
-          <p className="-mt-2 mb-3 text-sm text-muted">Verónica no puede ir al INCES y al trabajo el mismo día.</p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {DAYS.map((day) => {
               const trips = dayTrips(week[day], config);
@@ -148,27 +149,25 @@ export default function Fares() {
             <input className="field" placeholder="Monto Bs." aria-label="Monto en bolívares" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             <button type="submit" className="btn btn-primary"><Plus size={18} aria-hidden="true" /> Agregar</button>
           </form>
-          {expenses.length > 0 && (
-            <>
-              <ul className="mt-3 space-y-2">
-                {expenses.map((expense) => (
-                  <li key={expense.id} className="animate-pop flex items-center gap-2 rounded-2xl bg-accent-soft p-2 pl-3">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{expense.name}</span>
-                      {expense.who && <span className="text-xs font-semibold text-accent">{PEOPLE[expense.who]}</span>}
-                    </span>
-                    <strong className="tabular-nums">{formatMoney(expense.amount)} Bs.</strong>
-                    <button type="button" className="btn btn-icon" aria-label={`Borrar ${expense.name}`} onClick={() => remove(expense.id)}>
-                      <Trash2 size={17} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="btn mt-3 w-full" onClick={() => expenses.forEach((e) => remove(e.id))}>
-                <Trash2 size={18} aria-hidden="true" /> Borrar todos los gastos
-              </button>
-            </>
-          )}
+          <MotionList className="grid gap-2 pt-3 data-empty:pt-0">
+            {expenses.map((expense) => (
+              <li key={expense.id} className="row flex items-center gap-2 p-2 pl-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{expense.name}</span>
+                  {expense.who && <span className="text-xs font-semibold text-accent">{PEOPLE[expense.who]}</span>}
+                </span>
+                <strong className="tabular-nums">{formatMoney(expense.amount)} Bs.</strong>
+                <button type="button" className="btn btn-icon" aria-label={`Borrar ${expense.name}`} onClick={() => remove(expense.id)}>
+                  <Trash2 size={17} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </MotionList>
+          <Collapse open={expenses.length > 0}>
+            <button type="button" className="btn mt-3 w-full" onClick={() => expenses.forEach((e) => remove(e.id))}>
+              <Trash2 size={18} aria-hidden="true" /> Borrar todos los gastos
+            </button>
+          </Collapse>
         </section>
       </div>
 
@@ -207,7 +206,7 @@ export default function Fares() {
             )}
           </dl>
           <button type="button" className="btn btn-primary mt-3 w-full" disabled={!ready || saved || sum.total === 0} onClick={saveWeek}>
-            <Save size={18} aria-hidden="true" /> {saved ? "Semana guardada" : "Guardar semana"}
+            <SwapIcon on={saved} from={Save} to={Check} /> {saved ? "Semana guardada" : "Guardar semana"}
           </button>
         </section>
 
@@ -234,34 +233,36 @@ export default function Fares() {
 
         <section className="card">
           <h2 className="card-title"><History size={20} aria-hidden="true" /> Historial semanal</h2>
-          {weeks.length === 0 && <p className="text-muted">Guarda una semana para verla aquí.</p>}
-          {months.map((month) => {
-            const list = weeks.filter((w) => w.date.startsWith(month));
-            return (
-              <div key={month} className="mb-3">
-                <h3 className="flex justify-between gap-2 font-bold">
-                  <span>{formatDate(`${month}-01`, { month: "long", year: "numeric" })}</span>
-                  <span className="tabular-nums">{formatMoney(list.reduce((s, w) => s + w.total, 0))} Bs.</span>
-                </h3>
-                <ul className="mt-1 space-y-2">
-                  {list.map((w) => (
-                    <li key={w.id} className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex justify-between gap-2 text-sm tabular-nums">
-                          <span>{formatDate(w.date, { day: "numeric", month: "short" })}</span>
-                          <span>{formatMoney(w.total)} Bs. <span className="text-muted">{inUsd(w.total, w.usdRate)}</span></span>
+          <Collapse open={ready && !weeks.length}><p className="text-muted">Guarda una semana para verla aquí.</p></Collapse>
+          <MotionList as="div">
+            {months.map((month) => {
+              const list = weeks.filter((w) => w.date.startsWith(month));
+              return (
+                <div key={month} className="mb-3">
+                  <h3 className="flex justify-between gap-2 font-bold">
+                    <span>{formatDate(`${month}-01`, { month: "long", year: "numeric" })}</span>
+                    <span className="tabular-nums">{formatMoney(list.reduce((s, w) => s + w.total, 0))} Bs.</span>
+                  </h3>
+                  <MotionList className="mt-1 grid gap-2">
+                    {list.map((w) => (
+                      <li key={w.id} className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex justify-between gap-2 text-sm tabular-nums">
+                            <span>{formatDate(w.date, { day: "numeric", month: "short" })}</span>
+                            <span>{formatMoney(w.total)} Bs. <span className="text-muted">{inUsd(w.total, w.usdRate)}</span></span>
+                          </div>
+                          <div className="bar mt-1" aria-hidden="true"><span style={{ width: `${(w.total / highest) * 100}%` }} /></div>
                         </div>
-                        <progress className="h-2 w-full accent-[var(--accent)]" max={highest} value={w.total} />
-                      </div>
-                      <button type="button" className="btn btn-icon" aria-label="Eliminar semana" onClick={() => remove(w.id)}>
-                        <Trash2 size={17} aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+                        <button type="button" className="btn btn-icon" aria-label="Eliminar semana" onClick={() => remove(w.id)}>
+                          <Trash2 size={17} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </MotionList>
+                </div>
+              );
+            })}
+          </MotionList>
         </section>
       </div>
     </div>

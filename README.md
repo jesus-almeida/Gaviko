@@ -9,7 +9,7 @@
 - **Inicio:** contador juntos, fechas especiales, notas y pendientes compartidos, álbum privado.
 - **Calculadora:** jerarquía de operaciones, decimales exactos, modo científico e historial.
 - **Pasajes:** cálculo semanal, gastos extra, equivalente en USD e historial de semanas.
-- **Tasas:** tasa BCV vigente y próxima, conversor, calendario de días anteriores y gráfica.
+- **Tasas:** tasa BCV vigente y próxima, conversor con botones de copiar y calendario de días anteriores.
 - **Ajustes:** cuenta, modo oscuro, respaldo y restauración.
 
 Funciona sin conexión y, al iniciar sesión, se sincroniza entre los dos teléfonos.

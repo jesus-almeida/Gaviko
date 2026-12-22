@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ListTodo, Plus, Trash2 } from "lucide-react";
 import { put, remove } from "../../lib/sync";
+import Collapse from "./Collapse";
+import MotionList from "./MotionList";
 import Segmented from "./Segmented";
 import { useSync } from "./useSync";
 
@@ -47,24 +49,24 @@ export default function Notes() {
         <button type="submit" className="btn btn-icon btn-primary" aria-label="Añadir"><Plus aria-hidden="true" /></button>
       </form>
       <div key={list} className={list === "note" ? "from-right" : "from-left"}>
-      <ul className="mt-3 grid max-h-72 gap-2 overflow-y-auto">
-        {notes.map(({ id, data }) => (
-          <li key={id} className="animate-pop flex items-center gap-2 rounded-2xl bg-accent-soft py-1 pr-1 pl-3">
-            {data.list === "todo" ? (
-              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
-                <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={data.done} onChange={(e) => put("note", id, { ...data, done: e.target.checked })} />
-                <span className={`break-words ${data.done ? "text-muted line-through" : ""}`}>{data.text}</span>
-              </label>
-            ) : (
-              <p className="min-w-0 flex-1 py-2 break-words whitespace-pre-wrap">{data.text}</p>
-            )}
-            <button type="button" className="btn btn-icon" aria-label={`Borrar ${data.text}`} onClick={() => remove(id)}>
-              <Trash2 size={17} aria-hidden="true" />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {!notes.length && <p className="mt-2 text-center text-sm text-muted">{list === "todo" ? "Nada pendiente." : "Aún no hay notas."}</p>}
+        <MotionList className="mt-3 grid max-h-72 gap-2 overflow-x-hidden overflow-y-auto">
+          {notes.map(({ id, data }) => (
+            <li key={id} className="row flex items-center gap-2 py-1 pr-1 pl-3">
+              {data.list === "todo" ? (
+                <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+                  <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={data.done} onChange={(e) => put("note", id, { ...data, done: e.target.checked })} />
+                  <span className="min-w-0 break-words"><span className="strike" data-done={data.done || undefined}>{data.text}</span></span>
+                </label>
+              ) : (
+                <p className="min-w-0 flex-1 py-2 break-words whitespace-pre-wrap">{data.text}</p>
+              )}
+              <button type="button" className="btn btn-icon" aria-label={`Borrar ${data.text}`} onClick={() => remove(id)}>
+                <Trash2 size={17} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </MotionList>
+        <Collapse open={!notes.length}><p className="mt-2 text-center text-sm text-muted">{list === "todo" ? "Nada pendiente." : "Aún no hay notas."}</p></Collapse>
       </div>
     </section>
   );

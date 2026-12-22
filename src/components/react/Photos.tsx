@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Download, ImagePlus, Lock, Trash2, X } from 
 import { deletePhotoFiles, photoBlob, photoUrl, uploadPhoto, type Photo } from "../../lib/photos";
 import { formatDate, todayInCaracas } from "../../lib/rates";
 import { hasSession, put, remove } from "../../lib/sync";
+import Collapse from "./Collapse";
+import MotionList from "./MotionList";
 import Segmented from "./Segmented";
 import { useSync } from "./useSync";
 
@@ -25,11 +27,11 @@ function Thumb({ photo, onOpen }: { photo: Entry; onOpen: (element: HTMLElement)
   return (
     <button
       type="button"
-      className="aspect-square w-full overflow-hidden rounded-2xl bg-accent-soft transition-transform active:scale-95"
+      className="group aspect-square w-full overflow-hidden rounded-2xl bg-accent-soft transition-transform active:scale-95"
       aria-label={`Ampliar foto del ${formatDate(photo.date)}`}
       onClick={(e) => onOpen(e.currentTarget)}
     >
-      {url && <img src={url} alt="" className="animate-pop size-full object-cover" />}
+      {url && <img src={url} alt="" className="animate-pop size-full object-cover transition-transform duration-300 group-hover:scale-105" />}
     </button>
   );
 }
@@ -167,15 +169,17 @@ export default function Photos() {
               {albums.map((a) => <button key={a} type="button" aria-pressed={album === a} onClick={() => setAlbum(a)}>{a}</button>)}
             </Segmented>
           )}
-          {[...months].map(([month, group]) => (
-            <div key={month}>
-              <h3 className="mt-3 mb-2 text-sm font-bold text-muted">{formatDate(`${month}-01`, { month: "long", year: "numeric" })}</h3>
-              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {group.map((photo) => <li key={photo.id}><Thumb photo={photo} onOpen={(el) => view(photo.id, el)} /></li>)}
-              </ul>
-            </div>
-          ))}
-          {!all.length && !busy && <p className="text-center text-sm text-muted">Todavía no hay fotos. Sube la primera.</p>}
+          <MotionList as="div">
+            {[...months].map(([month, group]) => (
+              <div key={month}>
+                <h3 className="mt-3 mb-2 text-sm font-bold text-muted">{formatDate(`${month}-01`, { month: "long", year: "numeric" })}</h3>
+                <MotionList exit="shrink" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {group.map((photo) => <li key={photo.id}><Thumb photo={photo} onOpen={(el) => view(photo.id, el)} /></li>)}
+                </MotionList>
+              </div>
+            ))}
+          </MotionList>
+          <Collapse open={!all.length && !busy}><p className="text-center text-sm text-muted">Todavía no hay fotos. Sube la primera.</p></Collapse>
         </>
       )}
 
